@@ -1,0 +1,60 @@
+# GitHub Actions Workflow for Robot Framework Tests
+name: Robot Framework Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        environment: [dev, staging]
+      fail-fast: false  # Continue other tests even if one fails
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'  # Use stable version (not 3.14)
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Initialize Browser Library
+        run: |
+          rfbrowser init chromium
+
+      - name: Run Robot Framework tests
+        run: |
+          robot --variable ENVIRONMENT:${{ matrix.environment }} \
+                --outputdir results/${{ matrix.environment }} \
+                tests/
+
+      - name: Upload test results
+        if: always()  # Upload results even if tests fail
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-results-${{ matrix.environment }}
+          path: results/${{ matrix.environment }}/
+          retention-days: 30
+
+      - name: Publish test summary
+        if: always()
+        run: |
+          echo "## Test Results - ${{ matrix.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Environment: ${{ matrix.environment }}" >> $GITHUB_STEP_SUMMARY
+          if [ -f results/${{ matrix.environment }}/output.xml ]; then
+            echo "- Results available in artifacts" >> $GITHUB_STEP_SUMMARY
+          fi

@@ -1,0 +1,15 @@
+results/
+log.html
+report.html
+output.xml
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.vscode/
+.idea/
+node_modules/
+.pytest_cache/
+*.log
+.DS_Store
+Thumbs.db
